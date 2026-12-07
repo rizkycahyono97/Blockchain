@@ -52,7 +52,7 @@ contract MyToken {
             revert InvalidAddress();
         }
 
-        if (_balances[from] < 0) {
+        if (_balances[from] < value) {
             revert InsufficientBalance();
         }
 
