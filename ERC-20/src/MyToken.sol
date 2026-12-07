@@ -9,12 +9,19 @@ contract MyToken {
     uint256 private _totalSupply;
 
     mapping(address => uint256) private _balances;
+    mapping(address => mapping(address => uint256)) private _allowances;
 
     error InvalidAddress();
     error InsufficientBalance();
+    error InsufficientAllowance();
 
     // Event
     event Transfer(address indexed from, address indexed to, uint256 value);
+    event Approval(
+        address indexed owner,
+        address indexed spender,
+        uint256 value
+    );
 
     constructor(uint256 initialSupply) {
         _mint(msg.sender, initialSupply);
@@ -36,6 +43,54 @@ contract MyToken {
      */
     function transfer(address to, uint256 value) external returns (bool) {
         _transfer(msg.sender, to, value);
+
+        return true;
+    }
+
+    /**
+     * @param spender address yang diberikan izin penarikan
+     * @param value jumlah token yang bisa ditarik
+     * @dev function untuk memberikan izin batas kuota penarikan token
+     */
+    function approve(address spender, uint256 value) external returns (bool) {
+        if (spender == address(0)) {
+            revert InvalidAddress();
+        }
+
+        _allowances[msg.sender][spender] = value;
+
+        emit Approval(msg.sender, spender, value);
+
+        return true;
+    }
+
+    /**
+     * @dev check allowance dari owner ke spender
+     */
+    function allowance(
+        address owner,
+        address spender
+    ) external view returns (uint256) {
+        return _allowances[owner][spender];
+    }
+
+    /**
+     * @dev Memindahkan `value` dari `from/deployer` ke `to/tujuan` menggunakan kuota allowance milik `msg.sender`.
+     */
+    function transferFrom(
+        address from,
+        address to,
+        uint256 value
+    ) external returns (bool) {
+        uint256 currentAllowance = _allowances[from][msg.sender];
+
+        if (currentAllowance < value) {
+            revert InsufficientAllowance();
+        }
+
+        _allowances[from][msg.sender] = currentAllowance - value;
+
+        _transfer(from, to, value);
 
         return true;
     }
